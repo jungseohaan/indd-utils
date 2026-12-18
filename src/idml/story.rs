@@ -1391,6 +1391,7 @@ mod tests {
             runs: vec![run(0, "ab", None), run(2, "cd\r", Some(0x30))],
             anchors: Default::default(),
             tables: Default::default(),
+            positions: Vec::new(),
             text_variables: Default::default(),
             sources: vec![SourceRange {
                 start: 1,
@@ -1476,6 +1477,7 @@ mod tests {
             runs: vec![run(0, "ab", None), run(2, "cdef\r", Some(0x30))],
             anchors: Default::default(),
             tables: Default::default(),
+            positions: Vec::new(),
             text_variables: Default::default(),
             sources: vec![SourceRange {
                 start: 4,
@@ -1566,6 +1568,7 @@ mod tests {
             }],
             anchors: Default::default(),
             tables: Default::default(),
+            positions: Vec::new(),
             text_variables: Default::default(),
             sources: Vec::new(),
             xml_markers: Default::default(),
@@ -1603,6 +1606,7 @@ mod tests {
             runs,
             anchors: Default::default(),
             tables: Default::default(),
+            positions: Vec::new(),
             text_variables: Default::default(),
             sources: Vec::new(),
             xml_markers: markers.iter().copied().collect(),

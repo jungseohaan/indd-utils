@@ -1799,16 +1799,7 @@ impl<'a> Reader<'a> {
         let story = uid_or_none(c.u32()?);
         let columns = c.u32_list()?;
         // Columns belong to frames: column -> multi-column frame -> spline item.
-        let frame_of = |col: u32| -> Result<Option<u32>, Error> {
-            let Some(h) = self.chunk(col, chunk::ITEM_HIERARCHY)? else {
-                return Ok(None);
-            };
-            let mcf = self.cursor(&h[4..]).u32()?;
-            let Some(h) = self.chunk(mcf, chunk::ITEM_HIERARCHY)? else {
-                return Ok(None);
-            };
-            Ok(uid_or_none(self.cursor(&h[4..]).u32()?))
-        };
+        let frame_of = |col: u32| self.column_frame(col);
         let mut frames: Vec<u32> = Vec::new();
         for col in columns.iter().copied() {
             if let Some(f) = frame_of(col)?

@@ -2275,6 +2275,59 @@ Evidence: 42 `TextPath` elements with an INDD object in the pairs (36
 in trustworthy pairs; parents: polygons, an oval and text frames), all
 values equal in 42 of 42, both `FlipPathEffect` values occurring.
 
+## Text composition (chunk 0x2DD)
+
+A frame list (class 0x228, text frames below) keeps how InDesign last
+composed its story: chunk 0x2DD holds one record per column of the
+thread, in thread order.
+
+| Offset | Contents |
+|---|---|
+| 0 | u32 (2 or 3) |
+| 4 | u32 (varies, not read) |
+| 8 | u32 record count *n* |
+| 12 | *n* records |
+| end | u32 (a UID, not read) |
+
+Each record:
+
+| Offset | Contents |
+|---|---|
+| 0 | u16 number of story text characters the column holds |
+| 2 | u16 flags: 0x20 the column holds text, 0x80 and 0x100 text wrap items follow (below), 0x08 and 0x04 not read |
+| 4 | u32 column UID (class 0x227, or 0xB318 for text on a path), twice |
+| 12 | with flag 0x20: 8 zero bytes and an f64 (a depth in points, not read) |
+| then | text wrap items: one with flag 0x80 alone, two with 0x100 alone, a u32 count and that many with both |
+
+A text wrap item is a u32 kind, a u32 page item UID and, unless the kind
+is 0, two f64 (seen: kinds 0, 5 and 71). A column the text does not
+reach has flags 0x08 and no more bytes. The columns' counts follow each
+other from the start of the story: the first column holds characters 0
+to its count, the next starts there. They count characters of the story
+text (a surrogate pair is one) that the story owns, U+0017 table markers
+and the story's final U+000D included; cell and footnote text, which
+other objects own, is not counted. The column of text on a path names
+its text path (class 0xB320) in the first u32 of its chunk 0xB320; that
+text path is the `TextPath` `Self` in IDML.
+
+`indd::convert` returns the composition in `Conversion::composition`,
+with each column's range moved to the positions of the text the package
+writes for the story (`Story::positions`): each written code point, `Br`,
+`Table`, anchored item and `<?ACE?>` is one position; U+0017, XML marker
+and note anchor characters, which the package does not write as text,
+have none. For stories without XML markers and notes these are the
+positions of InDesign's `Character.index` (the synthetic pair below);
+stories with them are not checked.
+
+Evidence: synthetic pairs. In one made for this, four threaded stories
+(one frame per page, a frame break, a two-column frame, a 2×2 table with
+cell text, an overset story and two frames the text does not reach) give
+every frame's and column's start and length as InDesign's DOM reports
+(`textColumns`, `characters.index`), the last range one longer with the
+final U+000D. All 291 frame lists of 111 pairs read with the record
+layout above (310 records: flags 0x28 212, 0x2C 72, 0xAC 13, 0x12C 6,
+0x1AC 3, 0x08 4), each ending with exactly the closing u32.
+
 ## EPS text (class 0x660B)
 
 Text kept from a placed EPS or PDF graphic as text that cannot be

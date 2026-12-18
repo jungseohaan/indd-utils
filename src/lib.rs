@@ -176,6 +176,35 @@ pub struct Conversion {
     /// InDesign's previews of the graphics whose file the document does
     /// not hold (see [`Preview`]).
     pub previews: Vec<Preview>,
+    /// The text each frame of a story held when InDesign last composed it
+    /// (see [`Composition`]).
+    pub composition: Vec<Composition>,
+}
+
+/// The composed text of a story's frames: which part of the story each
+/// frame column held when the document was saved. IDML has no place for
+/// it (`docs/format/objects.md`, text composition).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Composition {
+    /// The story's `Self` in the package.
+    pub story: String,
+    /// The story's frames (text frames, or items with text on a path) in
+    /// thread order.
+    pub frames: Vec<ComposedFrame>,
+}
+
+/// One frame of a [`Composition`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ComposedFrame {
+    /// The frame's `Self` in the package.
+    pub frame: String,
+    /// The story text each column holds, in positions of the text the
+    /// package writes for the story: a code point, a `Br`, a table or an
+    /// anchored item is one position; cell and footnote text have none
+    /// (`model::Story::positions`). The last range can end one past the
+    /// story text (its final paragraph mark). Empty when the text does not
+    /// reach the frame.
+    pub columns: Vec<std::ops::Range<usize>>,
 }
 
 /// InDesign's screen preview of placed graphics whose file the document
@@ -198,11 +227,19 @@ pub struct Preview {
 pub fn convert(indd: &[u8], name: &str) -> Result<Conversion, Error> {
     let mut idml = Vec::new();
     let mut previews = Vec::new();
-    let warnings = convert_with(indd, name, &mut idml, None, Some(&mut previews))?;
+    let mut composition = Vec::new();
+    let warnings = convert_with(
+        indd,
+        name,
+        &mut idml,
+        None,
+        Some((&mut previews, &mut composition)),
+    )?;
     Ok(Conversion {
         idml,
         warnings,
         previews,
+        composition,
     })
 }
 
@@ -235,7 +272,7 @@ fn convert_with(
     name: &str,
     out: impl std::io::Write,
     recorder: Option<audit::Recorder>,
-    previews: Option<&mut Vec<Preview>>,
+    extras: Option<(&mut Vec<Preview>, &mut Vec<Composition>)>,
 ) -> Result<Vec<Warning>, Error> {
     let container = Container::parse(indd)?;
     let mut db = container.database()?;
@@ -250,13 +287,53 @@ fn convert_with(
     }
     let mut warnings = doc.warnings.clone();
     warnings.extend(idml::write(&doc, name, out)?);
-    if let Some(previews) = previews {
+    if let Some((previews, composition)) = extras {
         *previews = read_previews(&db, &doc, &mut warnings);
+        *composition = read_composition(&db, &doc, &mut warnings);
     }
     Ok(warnings
         .into_iter()
         .map(|message| Warning { message })
         .collect())
+}
+
+/// The composition of the document's threaded and single frames, in the
+/// positions of the text the package writes (`Story::positions`).
+fn read_composition(
+    db: &Database,
+    doc: &model::Document,
+    warnings: &mut Vec<String>,
+) -> Vec<Composition> {
+    let reader = model::Reader::new(db);
+    let columns = reader.composition(warnings);
+    let stories: std::collections::HashMap<u32, &model::Story> =
+        doc.stories.iter().map(|s| (s.uid, s)).collect();
+    columns
+        .into_iter()
+        .filter_map(|sc| {
+            let story = stories.get(&sc.story)?;
+            // Position of story text character `c` in the written text: the
+            // first written character at or after it.
+            let at = |c: usize| -> usize {
+                let i = story.positions.partition_point(|p| p.0 + p.1 <= c);
+                match story.positions.get(i) {
+                    Some(p) => p.2 + c.saturating_sub(p.0),
+                    None => story.positions.last().map_or(0, |p| p.2 + p.1),
+                }
+            };
+            Some(Composition {
+                story: format!("u{:x}", sc.story),
+                frames: sc
+                    .frames
+                    .into_iter()
+                    .map(|(frame, cols)| ComposedFrame {
+                        frame: format!("u{frame:x}"),
+                        columns: cols.into_iter().map(|(s, n)| at(s)..at(s + n)).collect(),
+                    })
+                    .collect(),
+            })
+        })
+        .collect()
 }
 
 /// The previews of the document's graphics, one per preview file. The

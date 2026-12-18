@@ -314,3 +314,42 @@ fn results_can_be_sent_between_threads() {
     send_sync::<indd::Conversion>();
     send_sync::<indd::Error>();
 }
+
+/// Every story's composition names frames and stories of the package, and
+/// its column ranges follow each other from 0 (`docs/format/objects.md`,
+/// text composition).
+#[test]
+fn composition_names_package_frames_with_ranges_in_order() {
+    let Some(root) = fixtures() else {
+        return;
+    };
+    for rel in [
+        "opf-neddy-flyer/Neddy_Flyer_HeatherRyan.indd",
+        "bootstrap3-template/bootstrap3-indesign-template.indd",
+    ] {
+        let bytes = std::fs::read(root.join(rel)).unwrap_or_else(|e| panic!("{rel}: {e}"));
+        let c = indd::convert(&bytes, "test.indd").unwrap_or_else(|e| panic!("{rel}: {e}"));
+        let text = String::from_utf8_lossy(&c.idml);
+        assert!(!c.composition.is_empty(), "{rel}");
+        for s in &c.composition {
+            assert!(
+                text.contains(&format!(" Self=\"{}\"", s.story)),
+                "{rel}: no {}",
+                s.story
+            );
+            let mut at = 0;
+            for f in &s.frames {
+                assert!(
+                    text.contains(&format!(" Self=\"{}\"", f.frame)),
+                    "{rel}: no {}",
+                    f.frame
+                );
+                for r in &f.columns {
+                    assert_eq!(r.start, at, "{rel} {}", f.frame);
+                    assert!(r.end >= r.start, "{rel} {}", f.frame);
+                    at = r.end;
+                }
+            }
+        }
+    }
+}

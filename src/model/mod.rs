@@ -12,6 +12,7 @@ pub mod attrs;
 mod behavior;
 pub mod cjk;
 pub mod color;
+mod composition;
 mod document;
 pub mod font;
 pub mod hyperlink;
@@ -35,6 +36,7 @@ pub mod xref;
 
 pub use animation::{Animation, MotionPreset, TimingGroup, TimingList, TimingTarget};
 pub use behavior::{Behavior, BehaviorKind};
+pub use composition::StoryColumns;
 pub use document::*;
 pub use ids::*;
 pub use item::*;

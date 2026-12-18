@@ -44,6 +44,14 @@ pub struct Story {
     pub anchors: BTreeMap<usize, Vec<PageItem>>,
     /// Tables, by UTF-16 offset of their U+0016.
     pub tables: BTreeMap<usize, Table>,
+    /// Where the story's own characters sit in the text IDML writes:
+    /// (character, count, IDML position) for each stretch of characters
+    /// written one for one, in story text characters (a surrogate pair is
+    /// one). Cell, footnote and note text, deleted text, U+0017 table
+    /// markers, XML markers and note anchors are not written in the
+    /// story's `Content` and have no position. Text composition
+    /// (`Reader::composition`) counts in story text characters.
+    pub positions: Vec<(usize, usize, usize)>,
     /// Text variable instances, by UTF-16 offset of their U+0018.
     pub text_variables: BTreeMap<usize, variable::Instance>,
     /// Hyperlink text sources, sorted by start.
@@ -212,6 +220,42 @@ pub struct XmlElement {
 
 /// The UTF-16 offset of each character of `text`, where a surrogate pair is
 /// one character, followed by the length of `text`.
+/// `Story::positions`: the story's own characters (`owners` in UTF-16
+/// offsets: start, length, owner, cell) that IDML writes, skipping U+0017
+/// and the UTF-16 offsets `hidden` names.
+fn idml_positions(
+    text: &[u16],
+    offsets: &[usize],
+    owners: &[(usize, usize, u32, u32)],
+    story: u32,
+    hidden: impl Fn(usize) -> bool,
+) -> Vec<(usize, usize, usize)> {
+    let mut sorted: Vec<&(usize, usize, u32, u32)> = owners.iter().collect();
+    sorted.sort_by_key(|o| o.0);
+    let mut k = 0;
+    let mut out: Vec<(usize, usize, usize)> = Vec::new();
+    let mut at = 0;
+    for (ci, &u) in offsets
+        .iter()
+        .take(offsets.len().saturating_sub(1))
+        .enumerate()
+    {
+        while k < sorted.len() && sorted[k].0 + sorted[k].1 <= u {
+            k += 1;
+        }
+        let own = sorted.get(k).is_none_or(|o| u < o.0 || o.2 == story);
+        if !own || text[u] == 0x17 || hidden(u) {
+            continue;
+        }
+        match out.last_mut() {
+            Some(last) if last.0 + last.1 == ci => last.1 += 1,
+            _ => out.push((ci, 1, at)),
+        }
+        at += 1;
+    }
+    out
+}
+
 pub(super) fn char_offsets(text: &[u16]) -> Vec<usize> {
     let mut out = Vec::with_capacity(text.len() + 1);
     let mut i = 0;
@@ -778,12 +822,16 @@ impl<'a> Reader<'a> {
             }
             true
         });
+        let positions = idml_positions(&text, &offsets, &owners, uid, |u| {
+            xml_markers.contains_key(&u) || notes.contains_key(&u)
+        });
         let margin = self.chunk(uid, chunk::STORY_OPTICAL_MARGIN)?;
         Ok(Story {
             uid,
             runs,
             anchors,
             tables,
+            positions,
             text_variables,
             sources,
             xml_markers,
@@ -1000,5 +1048,31 @@ impl<'a> Reader<'a> {
             );
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod position_tests {
+    use super::idml_positions;
+
+    /// Story 9 owns "ab", a table marker pair (U+0016 U+0017), "c" and its
+    /// final paragraph mark; object 7 owns a cell ("x\r") after "c". The
+    /// U+0017 and the cell have no position, the rest follow each other.
+    #[test]
+    fn positions_skip_table_markers_and_text_the_story_does_not_own() {
+        let text: Vec<u16> = "ab\u{16}\u{17}cx\r\r".encode_utf16().collect();
+        let offsets = super::char_offsets(&text);
+        let owners = vec![(0, 5, 9, 0), (5, 2, 7, 1), (7, 1, 9, 0)];
+        let p = idml_positions(&text, &offsets, &owners, 9, |_| false);
+        assert_eq!(p, vec![(0, 3, 0), (4, 1, 3), (7, 1, 4)]);
+    }
+
+    /// A surrogate pair is one character and one position.
+    #[test]
+    fn a_surrogate_pair_is_one_position() {
+        let text: Vec<u16> = "a\u{1F600}b\r".encode_utf16().collect();
+        let offsets = super::char_offsets(&text);
+        let p = idml_positions(&text, &offsets, &[(0, text.len(), 9, 0)], 9, |_| false);
+        assert_eq!(p, vec![(0, 4, 0)]);
     }
 }
