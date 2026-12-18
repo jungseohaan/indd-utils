@@ -1559,6 +1559,8 @@ pub(super) const TABLE_ATTRS: &[(u32, &str, Kind)] = &[
     (0xB68D, "EndColumnStrokeCount", Kind::Integer),
     (0xB67D, "StartRowFillCount", Kind::Integer),
     (0xB67E, "EndRowFillCount", Kind::Integer),
+    (0xB681, "StartColumnFillCount", Kind::Integer),
+    (0xB682, "EndColumnFillCount", Kind::Integer),
     (0xB684, "StartRowStrokeColor", Kind::Swatch),
     (0xB685, "EndRowStrokeColor", Kind::Swatch),
     (0xB68A, "StartColumnStrokeColor", Kind::Swatch),
@@ -1573,7 +1575,11 @@ pub(super) const TABLE_ATTRS: &[(u32, &str, Kind)] = &[
     (0xB6B5, "EndRowStrokeTint", Kind::Number),
     (0xB6B6, "StartColumnStrokeTint", Kind::Number),
     (0xB6B7, "EndColumnStrokeTint", Kind::Number),
-    (0xB683, "ColumnFillsPriority", Kind::Enum(&[(0, "false")])),
+    (
+        0xB683,
+        "ColumnFillsPriority",
+        Kind::Enum(&[(0, "false"), (1, "true")]),
+    ),
     (0xB67B, "StartRowFillColor", Kind::Swatch),
     (0xB67C, "EndRowFillColor", Kind::Swatch),
     (0xB67F, "StartColumnFillColor", Kind::Swatch),
@@ -1583,6 +1589,9 @@ pub(super) const TABLE_ATTRS: &[(u32, &str, Kind)] = &[
     (0xB6B2, "StartColumnFillTint", Kind::Number),
     (0xB6B3, "EndColumnFillTint", Kind::Number),
     (0xB695, "SkipFirstAlternatingFillRows", Kind::Integer),
+    (0xB696, "SkipLastAlternatingFillRows", Kind::Integer),
+    (0xB697, "SkipFirstAlternatingFillColumns", Kind::Integer),
+    (0xB698, "SkipLastAlternatingFillColumns", Kind::Integer),
     (0xB6E2, "SkipFirstAlternatingStrokeRows", Kind::Integer),
 ];
 

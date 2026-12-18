@@ -414,15 +414,18 @@ ID below), and on a named `TableStyle` those of its chunk 0xB667.
 | 0xB686 / 0xB687 | `StartRowStrokeCount` / `EndRowStrokeCount` | u32 | 69 tables (6 files); 8 tables and styles with 1 / 2 tell them apart |
 | 0xB68C / 0xB68D | `StartColumnStrokeCount` / `EndColumnStrokeCount` | u32 | 64 tables; 5 samples with 1 / 2 |
 | 0xB67D / 0xB67E | `StartRowFillCount` / `EndRowFillCount` | u32 | 8 tables, 13 styles; 1 style with 1 / 2 |
+| 0xB681 / 0xB682 | `StartColumnFillCount` / `EndColumnFillCount` | u32 | synthetic pairs: 5 tables (3 / 4, 2 / 5, 1 / 1 twice, 2 / 2), 1 style (2 / 3) |
 | 0xB684 / 0xB685 | `StartRowStrokeColor` / `EndRowStrokeColor` | swatch UID | 68 tables, 6 styles; told apart by presence |
 | 0xB68A / 0xB68B | `StartColumnStrokeColor` / `EndColumnStrokeColor` | swatch UID | 63 tables, 4 styles; presence |
 | 0xB690, 0xB691, 0xB692, 0xB693 | `StartRowStrokeWeight`, `EndRowStrokeWeight`, `StartColumnStrokeWeight`, `EndColumnStrokeWeight` | f64 | 61 / 55 / 56 / 55 tables; a style with 4 / 0 and 3 styles by presence tell them apart |
 | 0xB688, 0xB689 | `StartRowStrokeType`, `EndRowStrokeType` | stroke style code | 9 tables (1 `Canned Dotted`); one style by presence |
 | 0xB6B4, 0xB6B5, 0xB6B6, 0xB6B7 | `StartRowStrokeTint`, `EndRowStrokeTint`, `StartColumnStrokeTint`, `EndColumnStrokeTint` | f64 | 3 styles (50 / 70); root style 100 / 50 / 100 / 50 in 10 documents |
-| 0xB683 | `ColumnFillsPriority` | 0 = false | 8 tables |
+| 0xB683 | `ColumnFillsPriority` | 0 = false, 1 = true | 8 tables; synthetic pairs: 1 in 4 tables with alternating columns, 0 in 2 with alternating rows (IDML `true` / `false`) |
 | 0xB67B, 0xB67C, 0xB67F, 0xB680 | `StartRowFillColor`, `EndRowFillColor`, `StartColumnFillColor`, `EndColumnFillColor` | swatch UID | 5 tables, 2 styles; root style Black / None / Black / None |
 | 0xB6B0, 0xB6B1, 0xB6B2, 0xB6B3 | `StartRowFillTint`, `EndRowFillTint`, `StartColumnFillTint`, `EndColumnFillTint` | f64 | 2 styles (10, 50), 3 tables; root style 20 / 100 / 20 / 100 |
 | 0xB695 | `SkipFirstAlternatingFillRows` | u32 | 5 tables (value 1), 7 styles |
+| 0xB696 | `SkipLastAlternatingFillRows` | u32 | synthetic pairs: 2 tables (2, 4), 1 style (1) |
+| 0xB697 / 0xB698 | `SkipFirstAlternatingFillColumns` / `SkipLastAlternatingFillColumns` | u32 | synthetic pairs: 2 tables (2 / 3, 4 / 1), 1 style (1 / 2) |
 | 0xB6E2 | `SkipFirstAlternatingStrokeRows` | u32 | 5 tables (value 3) |
 | 0x10470, 0x10471, 0x10472, 0x10473 | `GraphicLeftInset`, `GraphicTopInset`, `GraphicRightInset`, `GraphicBottomInset` | f64 | 7 tables, root style |
 | 0x10478 | `ClipContentToGraphicCell` | u16, 0 = false | 7 tables, root style |
