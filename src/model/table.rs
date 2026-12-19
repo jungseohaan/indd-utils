@@ -144,6 +144,8 @@ pub mod text_cell {
     pub const BOTTOM_INSET: u32 = 0xB62E;
     /// `ClipContentToCell` / `ClipContentToTextCell`.
     pub const CLIP: u32 = 0xB6DE;
+    /// `FirstBaselineOffset`.
+    pub const FIRST_BASELINE: u32 = 0xB676;
 }
 
 /// Table style attributes that name the cell style of a table region,
@@ -679,6 +681,28 @@ impl Table {
         id: u32,
         styles: &TableStyles<'a>,
     ) -> Option<&'a Value> {
+        self.cell_own_value_at(cell, span, id, styles)
+            .or_else(|| self.value(id, styles))
+    }
+
+    /// The value a cell takes from its attribute set or a cell style, not
+    /// from its table or the root table style.
+    pub fn cell_own_value<'a>(
+        &'a self,
+        cell: &Cell,
+        id: u32,
+        styles: &TableStyles<'a>,
+    ) -> Option<&'a Value> {
+        self.cell_own_value_at(cell, cell.column_span, id, styles)
+    }
+
+    fn cell_own_value_at<'a>(
+        &'a self,
+        cell: &Cell,
+        span: usize,
+        id: u32,
+        styles: &TableStyles<'a>,
+    ) -> Option<&'a Value> {
         let format = self.format(cell);
         format
             .and_then(|f| f.attrs.get(id))
@@ -691,7 +715,6 @@ impl Table {
                 self.region_style(cell.row, cell.column, span, styles)
                     .and_then(|u| styles.cell_style_value(u, id))
             })
-            .or_else(|| self.value(id, styles))
     }
 
     /// Set the cells' column and row spans (tables.md, "Spans"). A

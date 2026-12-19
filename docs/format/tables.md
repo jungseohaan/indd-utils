@@ -262,7 +262,7 @@ files), where every attribute of the table now matches on every cell.
 | 0xB63E | `FillTint` | f64 | 142 (2) |
 | 0xB639 | `OverprintFill` | u16, 0 = false | 153 (1); 6 cell styles |
 | 0xB677 | `VerticalJustification` | 0 `TopAlign`, 1 `CenterAlign`, 2 `BottomAlign`, 3 `JustifyAlign` | 5,361 (21); 383 cells with 0 (1 file); 3 in 1 cell style |
-| 0xB676 | `FirstBaselineOffset` | 0 `LeadingOffset`, 1 `AscentOffset`, 3 `EmboxHeight` | 4,445 (3); 2 cell styles; code 3: 2,143 cells of the corpus of 2026-10 (`attributes.md`, more codes) |
+| 0xB676 | `FirstBaselineOffset` | 0 `LeadingOffset`, 1 `AscentOffset`, 2 `CapHeight`, 3 `EmboxHeight`, 4 `XHeight` | 4,445 (3); 2 cell styles; code 3: 2,143 cells of the corpus of 2026-10 (`attributes.md`, more codes); codes 2 and 4: synthetic pairs, 1 cell and 1 cell style each (`cell-default-ascent`) |
 | 0xB6E1 | `WritingDirection` | 1 = true | 4,445 (3) |
 | 0xB675 | `RotationAngle` | f64 | 1 (270) |
 | 0xB6DE | `ClipContentToCell` | 0 = false | 664 (5, one value) |
@@ -291,6 +291,33 @@ of the first sample match `AppliedCellStylePriority`, and all match
 `[None]`). The 173 cells of the pairs in records without sets all have
 `AppliedCellStyle="CellStyle/$ID/[None]"` and priority 0, and the
 converter writes those values for them.
+
+### Default first baseline offset (fork)
+
+A cell whose attribute set and cell styles have no 0xB676 has the value
+of the cascade above: its table, its table style, then the root table
+style `[No table style]`. Documents differ in the root's value: 1
+(`AscentOffset`) in the three fixture documents that have one (DOM 7.5,
+9.2, 20.3) and in one third-party document (DOM 17.1), 3 (`EmboxHeight`)
+in documents made by a Korean InDesign 21.6.
+
+InDesign's IDML does not write the value anywhere, and InDesign ignores
+it when it is added to the root cell or table style of an IDML. A cell
+without `FirstBaselineOffset` is read as the importing application's own
+default: `EmboxHeight` in the Korean InDesign 21.6.
+
+Evidence (synthetic pair `cell-default-ascent`, Docsheim
+`scripts/indesign/indd-pairs/`: tables added to the emptied CC0 fixture
+document, saved by InDesign 21.6). InDesign's DOM gives `AscentOffset`
+for the 3 cells without a value of their own, one of them with a cell
+style that has none, and the cell's or the cell style's value for the
+other 5. After an export to IDML and back the DOM gives `EmboxHeight`
+for the same 3, and their rows grow from 17 to over 18 pt.
+
+So that the value is not lost, the converter writes `FirstBaselineOffset`
+on such a cell when it is not `EmboxHeight`. **This departs from
+InDesign's own IDML on purpose**: a comparison with it counts these
+attributes as extra.
 
 ## Cell edges
 

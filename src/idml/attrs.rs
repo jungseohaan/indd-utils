@@ -1431,7 +1431,9 @@ pub(super) const CELL_ATTRS: &[(u32, &[&str], Kind)] = &[
         Kind::Enum(&[
             (0, "LeadingOffset"),
             (1, "AscentOffset"),
+            (2, "CapHeight"),
             (3, "EmboxHeight"),
+            (4, "XHeight"),
         ]),
     ),
     (0xB6E1, &["WritingDirection"], Kind::Enum(&[(1, "true")])),
@@ -2577,6 +2579,80 @@ mod tests {
             a.values = vec![(0x42AE, Value::Features(f))];
             assert!(w.text_attrs(&a).1.is_empty());
         }
+    }
+
+    #[test]
+    fn writes_the_default_first_baseline_offset_of_unset_cells() {
+        use crate::model::table::{Cell, CellFormat, CellKind, Table, TableStyle, TableStyles};
+        let attrs = |code: Option<u32>| {
+            let mut a = Attrs::default();
+            a.values = code
+                .map(|c| (0xB676, Value::Int(c as i32)))
+                .into_iter()
+                .collect();
+            a
+        };
+        let style = |uid: u32, name: &str, builtin: bool, code: Option<u32>| TableStyle {
+            uid,
+            name: name.into(),
+            builtin,
+            based_on: None,
+            attrs: attrs(code),
+        };
+        // Sets: a value of its own, a cell style with a value, a cell
+        // style without one. The first cell has no set.
+        let format = |code: Option<u32>, style: u32| CellFormat {
+            attrs: attrs(code),
+            style_priority: 0,
+            style,
+        };
+        let t = Table {
+            uid: 1,
+            style: None,
+            attrs: Attrs::default(),
+            right_to_left: false,
+            header_rows: 0,
+            footer_rows: 0,
+            rows: Vec::new(),
+            columns: vec![10.0],
+            cells: (0..4)
+                .map(|n| Cell {
+                    id: n as u32,
+                    row: n,
+                    column: 0,
+                    row_span: 1,
+                    column_span: 1,
+                    kind: CellKind::Text,
+                    width: None,
+                    runs: Vec::new(),
+                    items: Vec::new(),
+                    format: n.checked_sub(1),
+                })
+                .collect(),
+            formats: vec![format(Some(3), 0), format(None, 21), format(None, 22)],
+            grid: Vec::new(),
+        };
+        let written = |root: u32| {
+            let mut doc = Document::default();
+            for s in [
+                style(21, "Cap", false, Some(2)),
+                style(22, "Plain", false, None),
+            ] {
+                doc.cell_styles.insert(s.uid, s);
+            }
+            doc.table_styles
+                .insert(30, style(30, "[No table style]", true, Some(root)));
+            let styles = TableStyles::new(&doc.cell_styles, &doc.table_styles);
+            let w = Writer::for_test(&doc);
+            t.cells
+                .iter()
+                .map(|c| w.default_first_baseline(&t, c, &styles))
+                .collect::<Vec<_>>()
+        };
+        let ascent = Some("AscentOffset");
+        assert_eq!(written(1), [ascent, None, None, ascent]);
+        // Em box is what a cell without the attribute means.
+        assert_eq!(written(3), [None; 4]);
     }
 
     #[test]

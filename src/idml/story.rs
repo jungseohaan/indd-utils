@@ -4,6 +4,7 @@
 //! Evidence: `docs/format/objects.md` (stories), `attributes.md`,
 //! `tables.md` and `xml.md`.
 
+use super::spread::FIRST_BASELINE;
 use super::*;
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -1145,6 +1146,26 @@ impl Writer<'_> {
             .collect()
     }
 
+    /// The `FirstBaselineOffset` a cell takes from its table or the root
+    /// table style when it and its cell styles have none. InDesign's IDML
+    /// leaves it out, and reads a cell without it as `EmboxHeight`, so any
+    /// other value is written on the cell (tables.md, "Default first
+    /// baseline offset").
+    pub(super) fn default_first_baseline(
+        &self,
+        t: &Table,
+        c: &Cell,
+        styles: &TableStyles,
+    ) -> Option<&'static str> {
+        let id = crate::model::table::text_cell::FIRST_BASELINE;
+        if t.cell_own_value(c, id, styles).is_some() {
+            return None;
+        }
+        let code = usize::try_from(t.value(id, styles)?.as_u32()?).ok()?;
+        let name = FIRST_BASELINE.get(code)?;
+        (*name != "EmboxHeight").then_some(*name)
+    }
+
     pub(super) fn table(&self, x: &mut Xml, t: &Table, story: &Story, scope: &str) {
         let styles = TableStyles::new(&self.doc.cell_styles, &self.doc.table_styles);
         let id = format!("{scope}i{:x}", t.uid);
@@ -1247,6 +1268,9 @@ impl Writer<'_> {
                 // A cell without an attribute set has no cell style.
                 x.attr("AppliedCellStyle", "CellStyle/$ID/[None]")
                     .attr("AppliedCellStylePriority", "0");
+            }
+            if let Some(v) = self.default_first_baseline(t, c, &styles) {
+                x.attr("FirstBaselineOffset", v);
             }
             self.story_ranges(x, &c.runs, story, &cell_id);
             // IDML writes a graphic cell's item like a nested item,
