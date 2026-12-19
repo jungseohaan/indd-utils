@@ -533,9 +533,13 @@ pub struct TextFramePreferences {
     pub column_gutter: f64,
     pub column_fixed_width: f64,
     /// First baseline offset code (chunk 0x2CE, u16 at 0): 0 LeadingOffset,
-    /// 1 AscentOffset, 2 CapHeight, 3 EmboxHeight.
+    /// 1 AscentOffset, 2 CapHeight, 3 EmboxHeight, 4 XHeight, 5 FixedHeight.
     pub first_baseline_offset: u16,
+    /// Chunk 0x2CE, f64 at 12 (synthetic pairs).
+    pub minimum_first_baseline_offset: f64,
     pub vertical_justification: u16,
+    /// Chunk 0x2CE, f64 at 4 (synthetic pairs).
+    pub vertical_threshold: f64,
     pub vertical_balance_columns: bool,
     /// Chunk 0x2CE u16 at 22 and 24; `None` for a chunk of 22 to 27
     /// bytes, which has no auto-sizing fields.
@@ -771,7 +775,9 @@ impl<'a> Reader<'a> {
             column_gutter: self.cursor(&cols[4..]).f64()?,
             column_fixed_width: self.cursor(&cols[14..]).f64()?,
             first_baseline_offset: self.cursor(&just).u16()?,
+            minimum_first_baseline_offset: self.cursor(&just[12..]).f64()?,
             vertical_justification: self.cursor(&just[2..]).u16()?,
+            vertical_threshold: self.cursor(&just[4..]).f64()?,
             vertical_balance_columns: self.cursor(&just[20..]).u16()? != 0,
             auto_sizing_type: auto_sizing.then(|| self.enc().u16_at(&just, 22)).flatten(),
             auto_sizing_reference_point: auto_sizing

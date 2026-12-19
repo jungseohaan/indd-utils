@@ -789,6 +789,10 @@ pub struct ObjectStyleFrame {
     /// layout too).
     pub first_baseline_offset: Option<u16>,
     /// The fields below are read from the 142-, 162- and 222-byte layouts.
+    /// f64 at 16 (synthetic pairs).
+    pub minimum_first_baseline_offset: Option<f64>,
+    /// f64 at 24 (synthetic pairs).
+    pub vertical_threshold: Option<f64>,
     /// u16 at 32, 1 = true.
     pub vertical_balance_columns: Option<bool>,
     /// u16 at 70, 1 = true.
@@ -821,6 +825,8 @@ impl ObjectStyleFrame {
             footnotes: (|| Some((enc.u16_at(d, 144)?, f(146)?, f(154)?)))(),
             column_rule: (|| Some((f(190)?, enc.u32_at(d, 198)?, f(210)?)))(),
             first_baseline_offset: enc.u16_at(d, 76),
+            minimum_first_baseline_offset: f(16).filter(|_| long),
+            vertical_threshold: f(24).filter(|_| long),
             vertical_balance_columns: flag(32),
             use_fixed_width: flag(70),
             vertical_justification: code(74),

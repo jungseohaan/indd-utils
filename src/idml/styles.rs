@@ -693,6 +693,12 @@ impl Writer<'_> {
             {
                 tf.push(("FirstBaselineOffset", v.to_string()));
             }
+            if let Some(v) = fr.minimum_first_baseline_offset {
+                tf.push(("MinimumFirstBaselineOffset", num(v)));
+            }
+            if let Some(v) = fr.vertical_threshold {
+                tf.push(("VerticalThreshold", num(v)));
+            }
             if major >= 8
                 && let Some((ty, point)) = fr.auto_sizing
                 && let (Some(ty), Some(point)) =

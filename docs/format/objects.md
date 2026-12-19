@@ -3970,12 +3970,14 @@ bytes; none of these files has an IDML, so the layout cannot be checked.
 |---|---|---|
 | 0 | f64 | `TextColumnFixedWidth` |
 | 8 | f64 | `TextColumnGutter` |
+| 16 | f64 | `MinimumFirstBaselineOffset` (synthetic pairs) |
+| 24 | f64 | `VerticalThreshold` (synthetic pairs) |
 | 32 | u16, 1 = true | `VerticalBalanceColumns` |
 | 34, 42, 50, 58 | four f64, inset spacing | `InsetSpacing` (below) |
 | 66 | u32 | `TextColumnCount` |
 | 70 | u16, 1 = true | `UseFixedColumnWidth` |
 | 74 | u16, codes as for frames | `VerticalJustification` |
-| 76 | u16, codes as for frames, and 4 `XHeight` | `FirstBaselineOffset` |
+| 76 | u16, codes as for frames | `FirstBaselineOffset` |
 | 116 | u16, codes as for frames | `AutoSizingType` |
 | 118 | u16, codes as for frames | `AutoSizingReferencePoint` |
 | 120, 122 | u16 1 = true, f64 | `UseMinimumHeightForAutoSizing`, `MinimumHeightForAutoSizing` |
@@ -4008,8 +4010,7 @@ In the 162-byte layout the justification and auto-sizing fields have one
 value in every style, and in the 106-byte layout (28 styles) every field
 but offset 76 does; the converter assumes the offsets of the larger
 layouts for 162 bytes and reads only offset 76 from 106 bytes.
-`IgnoreWrap`, `MinimumFirstBaselineOffset`, `VerticalThreshold`,
-`UseFlexibleColumnWidth`, `TextColumnMaxWidth` and
+`IgnoreWrap`, `UseFlexibleColumnWidth`, `TextColumnMaxWidth` and
 `UseNoLineBreaksForAutoSizing` have one value in every style (false or
 0), so no field can be shown for them; the converter writes the observed
 value (`idml-values.md`). Code 4 of `FirstBaselineOffset` is shown only
@@ -4283,8 +4284,10 @@ From the frame's multi-column frame object (class 0x263):
 | 0x2D1 | u32 0 | `TextColumnCount` (1,052/1,052) |
 | 0x2D1 | f64 4 | `TextColumnGutter` (93/93) |
 | 0x2D1 | f64 14 | `TextColumnFixedWidth` (1,045/1,045) |
-| 0x2CE | u16 0 | `FirstBaselineOffset`: 0 LeadingOffset, 1 AscentOffset, 2 CapHeight, 3 EmboxHeight, 4 XHeight (below) |
+| 0x2CE | u16 0 | `FirstBaselineOffset`: 0 LeadingOffset, 1 AscentOffset, 2 CapHeight, 3 EmboxHeight, 4 XHeight (below), 5 FixedHeight (synthetic pairs, below) |
 | 0x2CE | u16 2 | `VerticalJustification`: 0 Top, 1 Center, 2 Bottom, 3 Justify (350/350) |
+| 0x2CE | f64 4 | `VerticalThreshold` (synthetic pairs, below) |
+| 0x2CE | f64 12 | `MinimumFirstBaselineOffset` (synthetic pairs, below) |
 | 0x2CE | u16 20 | `VerticalBalanceColumns` (18/18) |
 | 0x2CE | u16 22 | `AutoSizingType`: 0 Off, 1 HeightOnly, 2 WidthOnly, 3 HeightAndWidth (61/61) |
 | 0x2CE | u16 24 | `AutoSizingReferencePoint`: 0–8, top-left to bottom-right by rows (58/58) |
@@ -4401,10 +4404,23 @@ trustworthy pairs of the corpus after 2026-10 the converter reproduces
 42,337 of 42,341 `InsetSpacing` values; the 4 that differ are the list exceptions above.
 
 `MinimumFirstBaselineOffset` is 0 on every frame and object style of the
-corpus IDML files, so its field cannot be found. IDML writes it on a
-frame exactly where the baseline category rule below writes the
-baseline attributes; the converter writes `0` under that rule: 1,753 of
-1,753 values, none extra.
+corpus IDML files, so the corpus does not show its field. IDML writes it
+on a frame exactly where the baseline category rule below writes the
+baseline attributes (1,753 of 1,753 values, none extra).
+
+**Minimum first baseline offset and vertical threshold (fork, synthetic
+pairs).** The synthetic pair `frame-first-baseline` (Docsheim
+`scripts/indesign/indd-pairs/`, InDesign 21.6) gives every frame and
+object style its own values. Each value occurs in the frame's
+multi-column frame object at the same place, chunk 0x2CE: the threshold
+(`VerticalThreshold`, the paragraph spacing limit) as f64 at 4, the
+minimum as f64 at 12. Object styles have them in chunk 0x1B924 at 24 and
+16. Code 5 of `FirstBaselineOffset` is `FixedHeight`. Over all synthetic
+pairs with an IDML of the same save the converter reproduces, with no
+wrong or extra value, 67 `MinimumFirstBaselineOffset` values on frames
+(63 of them not 0) and 481 on object styles (6 not 0), 10
+`VerticalThreshold` values on frames and 481 on object styles (6 not 0
+each), and 182 and 481 `FirstBaselineOffset` values.
 
 **Values written on frames.** IDML writes an attribute of a frame's
 `TextFramePreference` when its category is off in the frame's object

@@ -83,7 +83,6 @@ Status values:
 | Near-zero crops | `FrameFittingOption` | 84 pairs | open: not explained | IDML leaves out some crops below 1e-10 and keeps others | |
 | `Inverse` | chunk 0x3703 | – | open: never varies | `false` on every item | `objects.md`, text wrap |
 | First 8 bytes of 0x5A35 | page item dash attribute | – | open: never varies | 0 in every item | `attributes.md`, dashes |
-| `MinimumFirstBaselineOffset` | text frame settings | – | open: never varies | 0 on every frame and style; written by the category rule | `objects.md`, text frame preferences |
 | Flex padding order | chunk 0x1E244 | – | open: never varies | the four paddings are equal in every style, and so are the two gaps | `objects.md`, object style settings |
 | Layer before grouping of one master item | chunk 0x324 | 1 | open: no field found | a rectangle on a master spread whose chunk names a layer and position 1; IDML has position −1 and no `BeforeGroupingLayerReference` | `objects.md`, page item settings |
 | Path names in a legacy code page | keys 0x7D and 0x80 of image chunk 0x1708 | 10 pairs | open: not decoded | 11 `PhotoshopPath` images whose path name is stored as code page 949 or Shift-JIS bytes; the file does not record the code page, and `AppliedPathName` is left out | `objects.md`, clipping path settings |

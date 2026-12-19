@@ -247,12 +247,13 @@ pub(super) const BASELINE_RELATIVE: [Option<&str>; 4] = [
 /// `VerticalJustification` codes.
 pub(super) const JUSTIFY: [&str; 4] = ["TopAlign", "CenterAlign", "BottomAlign", "JustifyAlign"];
 /// `FirstBaselineOffset` codes (objects.md, text frame preferences).
-pub(super) const FIRST_BASELINE: [&str; 5] = [
+pub(super) const FIRST_BASELINE: [&str; 6] = [
     "LeadingOffset",
     "AscentOffset",
     "CapHeight",
     "EmboxHeight",
     "XHeight",
+    "FixedHeight",
 ];
 /// `AutoSizingType` codes.
 pub(super) const SIZING: [&str; 5] = [
@@ -415,9 +416,11 @@ impl Writer<'_> {
         }
         // Without the chunk, `false` (objects.md, text frame preferences).
         attrs.push(("IgnoreWrap", p.ignore_wrap.unwrap_or(false).to_string()));
-        // 0 on every frame of the samples; IDML writes it by the baseline
-        // category rule below (objects.md, text frame preferences).
-        attrs.push(("MinimumFirstBaselineOffset", "0".into()));
+        attrs.push((
+            "MinimumFirstBaselineOffset",
+            num(p.minimum_first_baseline_offset),
+        ));
+        attrs.push(("VerticalThreshold", num(p.vertical_threshold)));
         // Values every IDML of the version has where it writes them; they
         // also say from which version the column rule and footnote
         // settings exist (idml-values.md). Footnote values from 13.1.
