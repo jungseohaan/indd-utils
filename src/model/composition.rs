@@ -24,10 +24,26 @@ const WRAP_TWO: u16 = 0x100;
 #[derive(Debug, Clone, PartialEq)]
 pub struct StoryColumns {
     pub story: u32,
-    /// (frame, column ranges) in thread order; the frame of text on a
-    /// path is its text path (class 0xB320). A frame the text does not
-    /// reach has no ranges.
-    pub frames: Vec<(u32, Vec<(usize, usize)>)>,
+    /// The frames in thread order.
+    pub frames: Vec<FrameColumns>,
+}
+
+/// The composed columns of one frame. The frame of text on a path is its
+/// text path (class 0xB320). A frame the text does not reach has none.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FrameColumns {
+    pub frame: u32,
+    pub columns: Vec<ColumnText>,
+}
+
+/// The text one column holds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ColumnText {
+    pub start: usize,
+    pub len: usize,
+    /// Where the last line lies, in points below the top of the column
+    /// (see `ComposedFrame::depths`).
+    pub depth: f64,
 }
 
 impl Reader<'_> {
@@ -67,15 +83,18 @@ impl Reader<'_> {
         c.skip(8)?;
         let n = c.u32()?;
         let mut start = 0usize;
-        let mut out: Vec<(u32, Vec<(usize, usize)>)> = Vec::new();
+        let mut out: Vec<FrameColumns> = Vec::new();
         for _ in 0..n {
             let len = usize::from(c.u16()?);
             let flags = c.u16()?;
             let column = c.u32()?;
             c.skip(4)?;
-            if flags & COMPOSED != 0 {
-                c.skip(16)?;
-            }
+            let depth = if flags & COMPOSED != 0 {
+                c.skip(8)?;
+                Some(c.f64()?)
+            } else {
+                None
+            };
             let items = match (flags & WRAP_ONE != 0, flags & WRAP_TWO != 0) {
                 (false, false) => 0,
                 (true, false) => 1,
@@ -102,12 +121,15 @@ impl Reader<'_> {
             let Some(frame) = frame else {
                 return Err(Error::Corrupt(format!("column {column} has no frame")));
             };
-            if out.last().is_none_or(|f| f.0 != frame) {
-                out.push((frame, Vec::new()));
+            if out.last().is_none_or(|f| f.frame != frame) {
+                out.push(FrameColumns {
+                    frame,
+                    columns: Vec::new(),
+                });
             }
-            if flags & COMPOSED != 0 {
+            if let Some(depth) = depth {
                 if let Some(f) = out.last_mut() {
-                    f.1.push((start, len));
+                    f.columns.push(ColumnText { start, len, depth });
                 }
                 start += len;
             }

@@ -344,6 +344,8 @@ fn composition_names_package_frames_with_ranges_in_order() {
                     "{rel}: no {}",
                     f.frame
                 );
+                assert_eq!(f.depths.len(), f.columns.len(), "{rel} {}", f.frame);
+                assert!(f.depths.iter().all(|d| d.is_finite()), "{rel} {}", f.frame);
                 for r in &f.columns {
                     assert_eq!(r.start, at, "{rel} {}", f.frame);
                     assert!(r.end >= r.start, "{rel} {}", f.frame);

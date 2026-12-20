@@ -184,7 +184,7 @@ pub struct Conversion {
 /// The composed text of a story's frames: which part of the story each
 /// frame column held when the document was saved. IDML has no place for
 /// it (`docs/format/objects.md`, text composition).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Composition {
     /// The story's `Self` in the package.
     pub story: String,
@@ -194,7 +194,7 @@ pub struct Composition {
 }
 
 /// One frame of a [`Composition`].
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ComposedFrame {
     /// The frame's `Self` in the package.
     pub frame: String,
@@ -205,6 +205,13 @@ pub struct ComposedFrame {
     /// story text (its final paragraph mark). Empty when the text does not
     /// reach the frame.
     pub columns: Vec<std::ops::Range<usize>>,
+    /// Where each column's last line lies, in points below the top of the
+    /// text area (the frame inside its insets), one value per range of
+    /// `columns`. It is the line's baseline (baseline shifts left out), or
+    /// the bottom of its em box in a paragraph of the Japanese composer. An
+    /// empty last paragraph counts as a line. Vertical justification is not
+    /// in it: the lines are placed as in a top-aligned frame.
+    pub depths: Vec<f64>,
 }
 
 /// InDesign's screen preview of placed graphics whose file the document
@@ -326,9 +333,14 @@ fn read_composition(
                 frames: sc
                     .frames
                     .into_iter()
-                    .map(|(frame, cols)| ComposedFrame {
-                        frame: format!("u{frame:x}"),
-                        columns: cols.into_iter().map(|(s, n)| at(s)..at(s + n)).collect(),
+                    .map(|f| ComposedFrame {
+                        frame: format!("u{:x}", f.frame),
+                        columns: f
+                            .columns
+                            .iter()
+                            .map(|c| at(c.start)..at(c.start + c.len))
+                            .collect(),
+                        depths: f.columns.iter().map(|c| c.depth).collect(),
                     })
                     .collect(),
             })

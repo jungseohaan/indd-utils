@@ -2296,7 +2296,7 @@ Each record:
 | 0 | u16 number of story text characters the column holds |
 | 2 | u16 flags: 0x20 the column holds text, 0x80 and 0x100 text wrap items follow (below), 0x08 and 0x04 not read |
 | 4 | u32 column UID (class 0x227, or 0xB318 for text on a path), twice |
-| 12 | with flag 0x20: 8 zero bytes and an f64 (a depth in points, not read) |
+| 12 | with flag 0x20: 8 zero bytes and an f64, the depth of the last line (below) |
 | then | text wrap items: one with flag 0x80 alone, two with 0x100 alone, a u32 count and that many with both |
 
 A text wrap item is a u32 kind, a u32 page item UID and, unless the kind
@@ -2309,6 +2309,20 @@ and the story's final U+000D included; cell and footnote text, which
 other objects own, is not counted. The column of text on a path names
 its text path (class 0xB320) in the first u32 of its chunk 0xB320; that
 text path is the `TextPath` `Self` in IDML.
+
+The depth is in points from the top of the text area (the frame inside its
+insets) to the column's last line: to its baseline, without baseline shift,
+when the paragraph uses the Roman composers, and to the bottom of its em box
+when it uses the Japanese ones. An empty last paragraph counts as a line. The
+lines are placed as in a top-aligned frame: vertical justification is not in
+the value. Vertical text has one sample (one line, 8.586), not compared.
+
+Evidence for the depth: synthetic pairs, 29 columns of 28 frames
+(`column-depth`) against the DOM's `Line.baseline`, all within 0.001 pt after
+the rules above: both composers, fixed and automatic leading, insets, the four
+vertical justifications, first baseline offsets, two columns, text wrap,
+overset and threaded text, a last line that holds a table, an inline object or
+larger text, rotated, scaled and oval frames.
 
 `indd::convert` returns the composition in `Conversion::composition`,
 with each column's range moved to the positions of the text the package
